@@ -1,19 +1,10 @@
-import math
-from functools import lru_cache
-from sentence_transformers import CrossEncoder
+import re
 
-from app.core.config import settings
-from app.core.logging import logger
+TOKEN_RE = re.compile(r"[a-z0-9]+")
 
 
-@lru_cache(maxsize=1)
-def _get_reranker() -> CrossEncoder:
-    logger.info("Loading reranker model: %s", settings.RERANKER_MODEL)
-    return CrossEncoder(settings.RERANKER_MODEL)
-
-
-def _sigmoid(x: float) -> float:
-    return 1.0 / (1.0 + math.exp(-max(-20.0, min(20.0, x))))
+def _tokenize(text: str) -> set[str]:
+    return set(TOKEN_RE.findall(text.lower()))
 
 
 def rerank_candidates(
@@ -21,18 +12,24 @@ def rerank_candidates(
     candidates: list[dict],
     top_n: int = 5,
 ) -> list[dict]:
-    """Rerank retrieved policy chunks using a cross-encoder for higher precision."""
+    """Lightweight hybrid reranker combining semantic similarity with keyword overlap."""
     if not candidates:
         return []
 
-    reranker = _get_reranker()
-    pairs = [(query, c["text"]) for c in candidates]
-    raw_scores = reranker.predict(pairs)
-
+    query_tokens = _tokenize(query)
     scored: list[dict] = []
-    for candidate, raw in zip(candidates, raw_scores):
+
+    for candidate in candidates:
         item = dict(candidate)
-        item["rerank_score"] = round(_sigmoid(float(raw)), 4)
+        sem_score = float(item.get("similarity", 0.0))
+        doc_tokens = _tokenize(item.get("text", ""))
+        overlap = (
+            len(query_tokens & doc_tokens) / max(1, len(query_tokens))
+            if query_tokens
+            else 0.0
+        )
+        hybrid = round(min(1.0, 0.75 * sem_score + 0.25 * overlap), 4)
+        item["rerank_score"] = hybrid
         scored.append(item)
 
     scored.sort(key=lambda x: x["rerank_score"], reverse=True)

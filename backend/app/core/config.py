@@ -1,6 +1,10 @@
+import os
 from pathlib import Path
 from typing import Literal
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+_DEFAULT_DATA_DIR = Path("/tmp/complybot_data") if os.environ.get("VERCEL") else Path("../data")
 
 
 class Settings(BaseSettings):
@@ -23,15 +27,14 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str = ""
     OLLAMA_BASE_URL: str = "http://localhost:11434"
 
-    # Embeddings & Reranking
-    EMBEDDING_MODEL: str = "BAAI/bge-small-en-v1.5"
-    RERANKER_MODEL: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    # Embeddings
+    EMBEDDING_MODEL: str = "gemini-embedding-001"
 
     # Storage paths
-    DATA_DIR: Path = Path("../data")
-    UPLOAD_DIR: Path = Path("../data/uploads")
-    VECTORDB_DIR: Path = Path("../data/vectordb")
-    METADATA_FILE: Path = Path("../data/metadata.json")
+    DATA_DIR: Path = _DEFAULT_DATA_DIR
+    UPLOAD_DIR: Path = _DEFAULT_DATA_DIR / "uploads"
+    VECTORDB_DIR: Path = _DEFAULT_DATA_DIR / "vectordb"
+    METADATA_FILE: Path = _DEFAULT_DATA_DIR / "metadata.json"
 
     # Retrieval & Compliance thresholds
     TOP_K_RETRIEVAL: int = 12
