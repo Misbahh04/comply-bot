@@ -18,7 +18,7 @@ class Settings(BaseSettings):
 
     # LLM settings
     LLM_PROVIDER: Literal["gemini", "openai", "ollama"] = "gemini"
-    LLM_MODEL: str = "gemini-2.5-flash"
+    LLM_MODEL: str = "gemini-3.5-flash-lite"
     GEMINI_API_KEY: str = ""
     OPENAI_API_KEY: str = ""
     OLLAMA_BASE_URL: str = "http://localhost:11434"
